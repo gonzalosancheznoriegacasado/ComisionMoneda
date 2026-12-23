@@ -2,6 +2,10 @@
 
 Aplicación web estática (100 % en el navegador, sin dependencias externas ni claves API) para calcular el **porcentaje y el coste real de la comisión oculta** que aplica tu banco, tarjeta, app (Revolut, bancos tradicionales, casas de cambio) al cambiar de moneda frente al tipo de cambio real de mercado.
 
+## Demo en vivo
+
+🌐 **[https://comision-moneda.vercel.app](https://comision-moneda.vercel.app)**
+
 ## Funcionalidades principales
 
 - **Dos modos de cálculo**:
