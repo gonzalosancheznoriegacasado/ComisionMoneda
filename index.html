@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detector de Comisión Oculta</title>
+  <meta name="description" content="Calcula el porcentaje y el dinero real que te cobra tu banco o app al cambiar moneda frente al tipo de cambio real de mercado.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --bg-accent: radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.12), transparent 42%),
+                   radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.10), transparent 38%);
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-ink: #ffffff;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --focus-ring: rgba(37, 99, 235, 0.25);
+
+      --status-good: #059669;
+      --status-good-bg: #ecfdf5;
+      --status-good-border: #a7f3d0;
+      --status-good-bar: #10b981;
+
+      --status-medium: #d97706;
+      --status-medium-bg: #fffbeb;
+      --status-medium-border: #fde68a;
+      --status-medium-bar: #f59e0b;
+
+      --status-high: #dc2626;
+      --status-high-bg: #fef2f2;
+      --status-high-border: #fecaca;
+      --status-high-bar: #ef4444;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 30px -12px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-accent: radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.18), transparent 44%),
+                   radial-gradient(circle at 90% 8%, rgba(16, 185, 129, 0.14), transparent 40%);
+      --surface: #111827;
+      --surface-subtle: #182234;
+      --surface-hover: #1e293b;
+      --border: #263246;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-ink: #081226;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --focus-ring: rgba(59, 130, 246, 0.35);
+
+      --status-good: #34d399;
+      --status-good-bg: rgba(16, 185, 129, 0.14);
+      --status-good-border: rgba(52, 211, 153, 0.35);
+      --status-good-bar: #10b981;
+
+      --status-medium: #fbbf24;
+      --status-medium-bg: rgba(245, 158, 11, 0.14);
+      --status-medium-border: rgba(251, 191, 36, 0.35);
+      --status-medium-bar: #f59e0b;
+
+      --status-high: #f87171;
+      --status-high-bg: rgba(239, 68, 68, 0.14);
+      --status-high-border: rgba(248, 113, 113, 0.35);
+      --status-high-bar: #ef4444;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 16px 36px -14px rgba(0, 0, 0, 0.55), 0 4px 12px -4px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.55);
+      margin-top: 2px;
+    }
+
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 3.2vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      max-width: 520px;
+    }
+
+    .theme-toggle {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all var(--transition);
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .theme-toggle:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .theme-toggle svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 24px;
+      transition: background-color var(--transition), border-color var(--transition);
+    }
+
+    .card + .card {
+      margin-top: 18px;
+    }
+
+    /* Mode switcher */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 5px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .mode-tab {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .mode-tab:hover:not(.active) {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-tab:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Form */
+    .currency-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .label-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .control-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Searchable currency picker */
+    .currency-picker {
+      position: relative;
+      width: 100%;
+    }
+
+    .currency-trigger {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.94rem;
+      padding: 0 36px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color var(--transition), box-shadow var(--transition), background-color var(--transition);
+    }
+
+    .currency-trigger:hover {
+      border-color: var(--text-muted);
+    }
+
+    .currency-trigger:focus-visible,
+    .currency-picker.is-open .currency-trigger {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .currency-trigger-code {
+      flex-shrink: 0;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 7px;
+      border-radius: 7px;
+    }
+
+    .currency-trigger-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .currency-picker .select-chevron {
+      transition: transform var(--transition);
+    }
+
+    .currency-picker.is-open .select-chevron {
+      transform: rotate(180deg);
+      color: var(--primary);
+    }
+
+    .currency-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .currency-picker.is-open .currency-dropdown {
+      display: block;
+      animation: fadeSlideIn 140ms ease-out;
+    }
+
+    .currency-search-wrap {
+      position: relative;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .currency-search-wrap svg {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .currency-search {
+      width: 100%;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 0 12px 0 34px;
+      transition: border-color var(--transition), box-shadow var(--transition), background-color var(--transition);
+    }
+
+    .currency-search:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .currency-list {
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 6px;
+      overscroll-behavior: contain;
+    }
+
+    .currency-group-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 8px 10px 4px;
+    }
+
+    .currency-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+
+    .currency-option:hover,
+    .currency-option.is-active {
+      background: var(--surface-hover);
+    }
+
+    .currency-option.is-selected {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .currency-option.is-selected.is-active {
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .currency-option-code {
+      flex-shrink: 0;
+      min-width: 40px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .currency-option-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .currency-option.is-selected .currency-option-name {
+      color: var(--primary);
+    }
+
+    .currency-option-check {
+      flex-shrink: 0;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .currency-empty {
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .currency-count-hint {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 500;
+      padding: 0 14px;
+      transition: border-color var(--transition), box-shadow var(--transition), background-color var(--transition);
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 12px;
+      pointer-events: none;
+      color: var(--text-muted);
+      width: 16px;
+      height: 16px;
+    }
+
+    input[type="text"].has-suffix {
+      padding-right: 64px;
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 7px;
+      pointer-events: none;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"]:hover {
+      border-color: var(--text-muted);
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .swap-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .swap-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      transform: scale(1.05);
+    }
+
+    .swap-btn:active {
+      transform: scale(0.95);
+    }
+
+    .swap-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .swap-glyph {
+      display: inline-block;
+      transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      line-height: 1;
+    }
+
+    .swap-btn.rotated .swap-glyph {
+      transform: rotate(180deg);
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .helper-text {
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .helper-text strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .error-box {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--status-high-border);
+      background: var(--status-high-bg);
+      color: var(--status-high);
+      font-size: 0.88rem;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    .error-box.visible {
+      display: flex;
+      animation: fadeSlideIn 200ms ease-out;
+    }
+
+    .error-box svg {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: var(--primary-ink);
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55);
+      transition: all var(--transition);
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .submit-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .submit-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.72;
+      cursor: wait;
+      transform: none;
+    }
+
+    .spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    .submit-btn.loading .spinner {
+      display: inline-block;
+    }
+
+    /* Result Section */
+    #result-section {
+      display: none;
+    }
+
+    #result-section.visible {
+      display: block;
+      animation: fadeSlideIn 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .result-hero {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      margin-bottom: 18px;
+      transition: all var(--transition);
+    }
+
+    .result-hero[data-level="good"] {
+      background: var(--status-good-bg);
+      border-color: var(--status-good-border);
+      --accent: var(--status-good);
+      --accent-bar: var(--status-good-bar);
+    }
+
+    .result-hero[data-level="medium"] {
+      background: var(--status-medium-bg);
+      border-color: var(--status-medium-border);
+      --accent: var(--status-medium);
+      --accent-bar: var(--status-medium-bar);
+    }
+
+    .result-hero[data-level="high"] {
+      background: var(--status-high-bg);
+      border-color: var(--status-high-border);
+      --accent: var(--status-high);
+      --accent-bar: var(--status-high-bar);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--surface);
+      border: 1px solid currentColor;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-bar);
+    }
+
+    .hero-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .hero-value-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .hero-pct {
+      font-size: clamp(2rem, 6vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--accent);
+    }
+
+    .hero-summary {
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Commission Gauge */
+    .gauge-wrap {
+      margin-top: 16px;
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--border);
+    }
+
+    /* Zones mapped to 0% -> 5% (0-0.5% = 10%, 0.5-2% = 30%, 2-5% = 60%) */
+    .zone-good { width: 10%; background: rgba(16, 185, 129, 0.32); }
+    .zone-medium { width: 30%; background: rgba(245, 158, 11, 0.32); }
+    .zone-high { width: 60%; background: rgba(239, 68, 68, 0.32); }
+
+    .gauge-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-bar);
+      border: 3px solid var(--surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: left 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .gauge-labels {
+      position: relative;
+      display: flex;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 6px;
+      height: 16px;
+    }
+
+    .gauge-labels span {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .gauge-labels span:first-child { left: 0; transform: none; }
+    .gauge-labels span:nth-child(2) { left: 10%; }
+    .gauge-labels span:nth-child(3) { left: 40%; }
+    .gauge-labels span:last-child { right: 0; transform: none; }
+
+    /* Rate comparison strip */
+    .rates-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .mini-stat {
+      padding: 13px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      min-width: 0;
+    }
+
+    .mini-stat-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .mini-stat-value {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .mini-stat-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Money breakdown */
+    .breakdown-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .breakdown-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .amount-pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .money-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .money-card {
+      padding: 15px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .money-card.highlight {
+      border-color: var(--accent-border, var(--border));
+      background: var(--accent-bg, var(--surface-subtle));
+    }
+
+    .money-card.highlight[data-level="good"] {
+      background: var(--status-good-bg);
+      border-color: var(--status-good-border);
+      --money-accent: var(--status-good);
+    }
+
+    .money-card.highlight[data-level="medium"] {
+      background: var(--status-medium-bg);
+      border-color: var(--status-medium-border);
+      --money-accent: var(--status-medium);
+    }
+
+    .money-card.highlight[data-level="high"] {
+      background: var(--status-high-bg);
+      border-color: var(--status-high-border);
+      --money-accent: var(--status-high);
+    }
+
+    .money-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .money-value {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      word-break: break-word;
+    }
+
+    .money-card.highlight .money-value {
+      color: var(--money-accent);
+    }
+
+    .money-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* Explanation block */
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      margin-top: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .info-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .info-title svg {
+      width: 17px;
+      height: 17px;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .formula-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      color: var(--text);
+      overflow-x: auto;
+      margin-bottom: 8px;
+    }
+
+    .formula-live {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      display: none;
+      overflow-x: auto;
+    }
+
+    .formula-live.visible {
+      display: block;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.good { background: var(--status-good-bar); }
+    .legend-dot.medium { background: var(--status-medium-bar); }
+    .legend-dot.high { background: var(--status-high-bar); }
+
+    .disclaimer {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .disclaimer a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .disclaimer a:hover {
+      text-decoration: underline;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 26px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 18px 14px 40px;
+      }
+
+      .card {
+        padding: 18px;
+        border-radius: 16px;
+      }
+
+      .currency-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .swap-btn {
+        width: 100%;
+        height: 40px;
+        border-radius: var(--radius-sm);
+        justify-self: stretch;
+      }
+
+      .swap-glyph {
+        transform: rotate(90deg);
+      }
+
+      .swap-btn.rotated .swap-glyph {
+        transform: rotate(270deg);
+      }
+
+      .mode-switcher {
+        grid-template-columns: 1fr;
+      }
+
+      .inputs-grid,
+      .rates-grid,
+      .money-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .theme-toggle span {
+        display: none;
+      }
+
+      .theme-toggle {
+        padding: 0;
+        width: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 10h14l-4-4"></path>
+            <path d="M17 14H3l4 4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Detector de Comisión Oculta</h1>
+          <p class="subtitle">Descubre el sobreprecio real que aplica tu banco o app (Revolut, bancos tradicionales, casas de cambio) frente al tipo de cambio de mercado.</p>
+        </div>
+      </div>
+
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema">
+        <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <span id="theme-label">Oscuro</span>
+      </button>
+    </header>
+
+    <section class="card" aria-label="Formulario de comparación de tipo de cambio">
+      <form id="calculator-form" novalidate>
+        <div class="mode-switcher" role="tablist" aria-label="Método de cálculo">
+          <button
+            type="button"
+            id="mode-tab-rate"
+            class="mode-tab active"
+            role="tab"
+            data-mode="rate"
+            aria-selected="true"
+            aria-controls="mode-rate-fields"
+          >
+            Por tipo de cambio
+          </button>
+          <button
+            type="button"
+            id="mode-tab-payment"
+            class="mode-tab"
+            role="tab"
+            data-mode="payment"
+            aria-selected="false"
+            aria-controls="mode-payment-fields"
+          >
+            Por pago realizado
+          </button>
+        </div>
+
+        <div class="currency-row">
+          <div class="field">
+            <label for="from-currency">
+              <span>Moneda de origen</span>
+              <span class="currency-count-hint tabular" id="currency-count-hint">166 monedas</span>
+            </label>
+            <div class="currency-picker" data-picker="from" id="from-picker">
+              <button
+                type="button"
+                id="from-currency"
+                class="currency-trigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="from-currency-list"
+              >
+                <span class="currency-trigger-code" id="from-currency-code">EUR</span>
+                <span class="currency-trigger-name" id="from-currency-name">Euro</span>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="currency-dropdown" id="from-currency-dropdown">
+                <div class="currency-search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input
+                    type="search"
+                    id="from-currency-search"
+                    class="currency-search"
+                    placeholder="Buscar moneda o país (ej: THB, Japón)..."
+                    autocomplete="off"
+                    aria-label="Buscar moneda de origen"
+                  >
+                </div>
+                <div id="from-currency-list" class="currency-list" role="listbox" aria-label="Monedas de origen"></div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="swap-btn" class="swap-btn" aria-label="Intercambiar monedas" title="Intercambiar monedas">
+            <span class="swap-glyph" aria-hidden="true">⇄</span>
+          </button>
+
+          <div class="field">
+            <label for="to-currency">
+              <span>Moneda de destino</span>
+            </label>
+            <div class="currency-picker" data-picker="to" id="to-picker">
+              <button
+                type="button"
+                id="to-currency"
+                class="currency-trigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="to-currency-list"
+              >
+                <span class="currency-trigger-code" id="to-currency-code">USD</span>
+                <span class="currency-trigger-name" id="to-currency-name">Dólar estadounidense</span>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="currency-dropdown" id="to-currency-dropdown">
+                <div class="currency-search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input
+                    type="search"
+                    id="to-currency-search"
+                    class="currency-search"
+                    placeholder="Buscar moneda o país (ej: MAD, Tailandia)..."
+                    autocomplete="off"
+                    aria-label="Buscar moneda de destino"
+                  >
+                </div>
+                <div id="to-currency-list" class="currency-list" role="listbox" aria-label="Monedas de destino"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="mode-rate-fields" class="inputs-grid" role="tabpanel" aria-labelledby="mode-tab-rate">
+          <div class="field">
+            <label for="bank-rate">
+              <span>Tipo de cambio de tu banco</span>
+              <span class="label-tag tabular" id="rate-pair-tag">1 EUR = ? USD</span>
+            </label>
+            <div class="control-wrap">
+              <input
+                type="text"
+                inputmode="decimal"
+                id="bank-rate"
+                name="bankRate"
+                class="has-suffix tabular"
+                placeholder="Ej: 1,0450"
+                autocomplete="off"
+              >
+              <span class="input-suffix" id="bank-rate-suffix">USD</span>
+            </div>
+            <span class="helper-text" id="bank-rate-helper">
+              ¿Cuántos <strong>USD</strong> te ofrece tu banco por <strong>1 EUR</strong>?
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="amount">
+              <span>Cantidad a cambiar</span>
+              <span class="label-tag">Opcional</span>
+            </label>
+            <div class="control-wrap">
+              <input
+                type="text"
+                inputmode="decimal"
+                id="amount"
+                name="amount"
+                class="has-suffix tabular"
+                placeholder="Opcional (ejemplo: 100)"
+                autocomplete="off"
+              >
+              <span class="input-suffix" id="amount-suffix">EUR</span>
+            </div>
+            <span class="helper-text">Si lo dejas vacío, calcularemos un ejemplo sobre <strong>100</strong> unidades.</span>
+          </div>
+        </div>
+
+        <div id="mode-payment-fields" class="inputs-grid is-hidden" role="tabpanel" aria-labelledby="mode-tab-payment">
+          <div class="field">
+            <label for="paid-dest">
+              <span>Pagaste en la otra moneda</span>
+              <span class="label-tag tabular" id="paid-dest-tag">USD</span>
+            </label>
+            <div class="control-wrap">
+              <input
+                type="text"
+                inputmode="decimal"
+                id="paid-dest"
+                name="paidDest"
+                class="has-suffix tabular"
+                placeholder="Ej: 50,00"
+                autocomplete="off"
+              >
+              <span class="input-suffix" id="paid-dest-suffix">USD</span>
+            </div>
+            <span class="helper-text" id="paid-dest-helper">
+              ¿Cuántos <strong>USD</strong> pagaste en el comercio o servicio?
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="charged-origin">
+              <span>Te cobró tu banco</span>
+              <span class="label-tag tabular" id="charged-origin-tag">EUR</span>
+            </label>
+            <div class="control-wrap">
+              <input
+                type="text"
+                inputmode="decimal"
+                id="charged-origin"
+                name="chargedOrigin"
+                class="has-suffix tabular"
+                placeholder="Ej: 48,50"
+                autocomplete="off"
+              >
+              <span class="input-suffix" id="charged-origin-suffix">EUR</span>
+            </div>
+            <span class="helper-text" id="charged-origin-helper">
+              ¿Cuántos <strong>EUR</strong> te cargó tu banco en tu cuenta?
+            </span>
+          </div>
+        </div>
+
+        <div id="error-box" class="error-box" role="alert" aria-live="polite">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span id="error-message"></span>
+        </div>
+
+        <button type="submit" id="calculate-btn" class="submit-btn">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="btn-text">Calcular comisión</span>
+        </button>
+      </form>
+    </section>
+
+    <section id="result-section" class="card" aria-live="polite" aria-label="Resultado del cálculo de comisión">
+      <div class="result-hero" id="result-hero" data-level="good">
+        <div class="hero-top">
+          <span class="status-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-badge-text">Sin comisión</span>
+          </span>
+          <span class="hero-label" id="hero-pair-label">EUR → USD</span>
+        </div>
+
+        <div class="hero-value-row">
+          <div class="hero-pct tabular" id="commission-pct">0,00 %</div>
+        </div>
+        <p class="hero-summary" id="hero-summary"></p>
+
+        <div class="gauge-wrap" aria-hidden="true">
+          <div class="gauge-track">
+            <div class="zone-good"></div>
+            <div class="zone-medium"></div>
+            <div class="zone-high"></div>
+            <div class="gauge-marker" id="gauge-marker" style="left: 0%;"></div>
+          </div>
+          <div class="gauge-labels tabular">
+            <span>0%</span>
+            <span>0,5%</span>
+            <span>2%</span>
+            <span>≥ 5%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rates-grid">
+        <div class="mini-stat">
+          <div class="mini-stat-label">Tipo de cambio real (API)</div>
+          <div class="mini-stat-value tabular" id="real-rate-value">—</div>
+          <div class="mini-stat-sub" id="api-updated-text">Actualizado: —</div>
+        </div>
+
+        <div class="mini-stat">
+          <div class="mini-stat-label" id="bank-rate-stat-label">Tipo de cambio de tu banco</div>
+          <div class="mini-stat-value tabular" id="bank-rate-value">—</div>
+          <div class="mini-stat-sub tabular" id="unit-diff-text">Diferencia por unidad: —</div>
+        </div>
+      </div>
+
+      <div class="breakdown-header">
+        <h2 class="breakdown-title">Desglose de dinero real</h2>
+        <span class="amount-pill tabular" id="amount-pill">Ejemplo calculado sobre 100 EUR</span>
+      </div>
+
+      <div class="money-grid">
+        <div class="money-card">
+          <span class="money-label" id="card1-label">Recibirías al cambio real</span>
+          <span class="money-value tabular" id="real-received">—</span>
+          <span class="money-sub" id="card1-sub">Referencia de mercado</span>
+        </div>
+
+        <div class="money-card">
+          <span class="money-label" id="card2-label">Recibirás con tu banco</span>
+          <span class="money-value tabular" id="bank-received">—</span>
+          <span class="money-sub" id="card2-sub">Según la tasa ingresada</span>
+        </div>
+
+        <div class="money-card highlight" id="diff-card" data-level="good">
+          <span class="money-label" id="diff-label">El banco se queda</span>
+          <span class="money-value tabular" id="diff-dest">—</span>
+          <span class="money-sub tabular" id="diff-origin">≈ —</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-card" aria-label="Fórmula utilizada y nota aclaratoria">
+      <h2 class="info-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        ¿Cómo se calcula la comisión oculta?
+      </h2>
+
+      <div id="formula-box" class="formula-box">
+        Comisión oculta (%) = ((Cambio real − Cambio banco) / Cambio real) × 100
+      </div>
+
+      <div id="formula-live" class="formula-live tabular"></div>
+
+      <div class="legend-row">
+        <span class="legend-item">
+          <span class="legend-dot good" aria-hidden="true"></span>
+          Verde: &lt; 0,5% o cambio favorable
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot medium" aria-hidden="true"></span>
+          Naranja: 0,5% – 2% (media)
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot high" aria-hidden="true"></span>
+          Rojo: &gt; 2% (alta)
+        </span>
+      </div>
+
+      <p class="disclaimer">
+        <strong>Nota aclaratoria:</strong> El tipo de cambio real se obtiene de la API pública gratuita
+        <a href="https://open.er-api.com/" target="_blank" rel="noopener noreferrer">open.er-api.com (ExchangeRate-API)</a>
+        y es estrictamente <strong>referencial</strong> (tasa media de mercado actualizada periódicamente, no una cotización interbancaria segundo a segundo).
+        Pueden existir pequeñas variaciones frente al instante exacto de tu operación debido a la volatilidad del mercado o a recargos de fin de semana.
+        Si la comisión es negativa, significa que la tasa ofrecida por tu banco supera la referencia actual.
+      </p>
+    </section>
+
+    <footer>
+      Detector de Comisión Oculta · Sin claves API · 100% en tu navegador
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const API_BASE = 'https://open.er-api.com/v6/latest/';
+      const CACHE_TTL_MS = 120 * 1000;
+      const REQUEST_TIMEOUT_MS = 10000;
+      const THEME_STORAGE_KEY = 'detector-comision-theme';
+
+      const ALL_API_CURRENCIES = [
+        'AED', 'AFN', 'ALL', 'AMD', 'ANG', 'AOA', 'ARS', 'AUD', 'AWG', 'AZN',
+        'BAM', 'BBD', 'BDT', 'BGN', 'BHD', 'BIF', 'BMD', 'BND', 'BOB', 'BRL',
+        'BSD', 'BTN', 'BWP', 'BYN', 'BZD', 'CAD', 'CDF', 'CHF', 'CLF', 'CLP',
+        'CNH', 'CNY', 'COP', 'CRC', 'CUP', 'CVE', 'CZK', 'DJF', 'DKK', 'DOP',
+        'DZD', 'EGP', 'ERN', 'ETB', 'EUR', 'FJD', 'FKP', 'FOK', 'GBP', 'GEL',
+        'GGP', 'GHS', 'GIP', 'GMD', 'GNF', 'GTQ', 'GYD', 'HKD', 'HNL', 'HRK',
+        'HTG', 'HUF', 'IDR', 'ILS', 'IMP', 'INR', 'IQD', 'IRR', 'ISK', 'JEP',
+        'JMD', 'JOD', 'JPY', 'KES', 'KGS', 'KHR', 'KID', 'KMF', 'KRW', 'KWD',
+        'KYD', 'KZT', 'LAK', 'LBP', 'LKR', 'LRD', 'LSL', 'LYD', 'MAD', 'MDL',
+        'MGA', 'MKD', 'MMK', 'MNT', 'MOP', 'MRU', 'MUR', 'MVR', 'MWK', 'MXN',
+        'MYR', 'MZN', 'NAD', 'NGN', 'NIO', 'NOK', 'NPR', 'NZD', 'OMR', 'PAB',
+        'PEN', 'PGK', 'PHP', 'PKR', 'PLN', 'PYG', 'QAR', 'RON', 'RSD', 'RUB',
+        'RWF', 'SAR', 'SBD', 'SCR', 'SDG', 'SEK', 'SGD', 'SHP', 'SLE', 'SLL',
+        'SOS', 'SRD', 'SSP', 'STN', 'SYP', 'SZL', 'THB', 'TJS', 'TMT', 'TND',
+        'TOP', 'TRY', 'TTD', 'TVD', 'TWD', 'TZS', 'UAH', 'UGX', 'USD', 'UYU',
+        'UZS', 'VES', 'VND', 'VUV', 'WST', 'XAF', 'XCD', 'XCG', 'XDR', 'XOF',
+        'XPF', 'YER', 'ZAR', 'ZMW', 'ZWG', 'ZWL'
+      ];
+
+      const POPULAR_CURRENCY_CODES = [
+        'EUR', 'USD', 'GBP', 'CHF', 'JPY', 'MXN', 'ARS', 'COP', 'BRL', 'CLP',
+        'PEN', 'CAD', 'AUD', 'CNY', 'KRW', 'INR', 'TRY', 'PLN', 'CZK', 'HUF',
+        'MAD', 'THB', 'AED', 'SEK', 'NOK', 'DKK'
+      ];
+
+      const FALLBACK_CURRENCY_NAMES = {
+        FOK: 'Corona feroesa',
+        GGP: 'Libra de Guernsey',
+        IMP: 'Libra de la Isla de Man',
+        JEP: 'Libra de Jersey',
+        KID: 'Dólar de Kiribati',
+        TVD: 'Dólar de Tuvalu',
+        XCG: 'Florín caribeño',
+        ZWG: 'Oro de Zimbabue',
+        EUR: 'Euro',
+        USD: 'Dólar estadounidense',
+        GBP: 'Libra esterlina',
+        CHF: 'Franco suizo',
+        JPY: 'Yen japonés',
+        MXN: 'Peso mexicano',
+        ARS: 'Peso argentino',
+        COP: 'Peso colombiano',
+        BRL: 'Real brasileño',
+        CLP: 'Peso chileno',
+        PEN: 'Sol peruano',
+        CAD: 'Dólar canadiense',
+        AUD: 'Dólar australiano',
+        CNY: 'Yuan chino',
+        KRW: 'Won surcoreano',
+        INR: 'Rupia india',
+        TRY: 'Lira turca',
+        PLN: 'Zloty polaco',
+        CZK: 'Corona checa',
+        HUF: 'Forinto húngaro',
+        MAD: 'Dírham marroquí',
+        THB: 'Bat tailandés',
+        AED: 'Dírham de los Emiratos Árabes Unidos',
+        SEK: 'Corona sueca',
+        NOK: 'Corona noruega',
+        DKK: 'Corona danesa'
+      };
+
+      const CURRENCY_KEYWORDS = {
+        EUR: 'europa espana francia alemania italia portugal paises bajos belgica austria irlanda grecia finlandia eurozona',
+        USD: 'estados unidos eeuu usa dolar americano',
+        GBP: 'reino unido inglaterra uk londres escocia gales libra',
+        CHF: 'suiza liechtenstein franco',
+        JPY: 'japon tokio yen',
+        CNY: 'china pekin shanghai yuan renminbi',
+        CNH: 'china offshore yuan',
+        KRW: 'corea del sur seul won',
+        INR: 'india nueva delhi rupia',
+        THB: 'tailandia bangkok phuket baht',
+        VND: 'vietnam hanoi ho chi minh dong',
+        IDR: 'indonesia bali yakarta rupia',
+        MYR: 'malasia kuala lumpur ringgit',
+        PHP: 'filipinas manila peso',
+        SGD: 'singapur dolar',
+        HKD: 'hong kong dolar',
+        TWD: 'taiwan taipei dolar',
+        MAD: 'marruecos marrakech casablanca rabat dirham',
+        EGP: 'egipto el cairo libra',
+        ZAR: 'sudafrica ciudad del cabo johannesburgo rand',
+        TND: 'tunez dinar',
+        DZD: 'argelia dinar',
+        KES: 'kenia nairobi chelin',
+        NGN: 'nigeria naira',
+        AED: 'dubai emiratos arabes unidos abu dabi dirham',
+        SAR: 'arabia saudita riad riyal',
+        QAR: 'qatar catar doha riyal',
+        OMR: 'oman rial',
+        KWD: 'kuwait dinar',
+        BHD: 'barein dinar',
+        JOD: 'jordania dinar',
+        ILS: 'israel jerusalen tel aviv shekel',
+        TRY: 'turquia estambul ankara lira',
+        PLN: 'polonia varsovia cracovia zloty',
+        CZK: 'republica checa chequia praga corona',
+        HUF: 'hungria budapest forinto florin',
+        RON: 'rumania bucarest leu',
+        BGN: 'bulgaria sofia lev',
+        RSD: 'serbia belgrado dinar',
+        HRK: 'croacia kuna',
+        SEK: 'suecia estocolmo corona',
+        NOK: 'noruega oslo corona',
+        DKK: 'dinamarca copenhague corona',
+        ISK: 'islandia reikiavik corona',
+        RUB: 'rusia moscu rublo',
+        UAH: 'ucrania kiev grivna',
+        GEL: 'georgia tiflis lari',
+        MXN: 'mexico cdmx peso',
+        ARS: 'argentina buenos aires peso',
+        COP: 'colombia bogota medellin peso',
+        CLP: 'chile santiago peso',
+        PEN: 'peru lima cusco sol',
+        UYU: 'uruguay montevideo peso',
+        BRL: 'brasil rio sao paulo real',
+        PYG: 'paraguay asuncion guarani',
+        BOB: 'bolivia la paz boliviano',
+        VES: 'venezuela bolivar',
+        CRC: 'costa rica san jose colon',
+        DOP: 'republica dominicana punta cana santo domingo peso',
+        GTQ: 'guatemala quetzal',
+        HNL: 'honduras lempira',
+        NIO: 'nicaragua cordoba',
+        PAB: 'panama balboa',
+        CUP: 'cuba la habana peso',
+        JMD: 'jamaica dolar',
+        CAD: 'canada toronto montreal vancouver dolar',
+        AUD: 'australia sidney melbourne dolar',
+        NZD: 'nueva zelanda auckland dolar',
+        FJD: 'fiyi dolar',
+        XOF: 'africa occidental senegal costa de marfil franco cfa',
+        XAF: 'africa central camerun gabon franco cfa',
+        XPF: 'polinesia francesa tahiti franco cfp',
+        XCD: 'caribe oriental dolar'
+      };
+
+      const moneyFormatter = new Intl.NumberFormat('es-ES', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      const rateFormatter = new Intl.NumberFormat('es-ES', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
+      });
+
+      const rateFormatterMedium = new Intl.NumberFormat('es-ES', {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 6
+      });
+
+      const rateFormatterSmall = new Intl.NumberFormat('es-ES', {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 8
+      });
+
+      const dateFormatter = new Intl.DateTimeFormat('es-ES', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+
+      const currencyDisplayNames = (() => {
+        try {
+          return typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+            ? new Intl.DisplayNames(['es'], { type: 'currency' })
+            : null;
+        } catch (_) {
+          return null;
+        }
+      })();
+
+      const rateCache = new Map();
+      const selectedCurrencies = { from: 'EUR', to: 'USD' };
+      let currencyCatalog = [];
+      let currencyByCode = new Map();
+      let openPicker = null;
+      let activeOptionIndex = -1;
+      let visibleOptions = [];
+      let activeMode = 'rate';
+
+      const FORMULA_TEXT = {
+        rate: 'Comisión oculta (%) = ((Cambio real − Cambio banco) / Cambio real) × 100',
+        payment: 'Coste real = Pagado / Cambio real  ·  Comisión (%) = ((Cobrado − Coste real) / Coste real) × 100'
+      };
+
+      const els = {
+        html: document.documentElement,
+        themeToggle: document.getElementById('theme-toggle'),
+        themeIconMoon: document.getElementById('theme-icon-moon'),
+        themeIconSun: document.getElementById('theme-icon-sun'),
+        themeLabel: document.getElementById('theme-label'),
+        form: document.getElementById('calculator-form'),
+        modeTabRate: document.getElementById('mode-tab-rate'),
+        modeTabPayment: document.getElementById('mode-tab-payment'),
+        modeRateFields: document.getElementById('mode-rate-fields'),
+        modePaymentFields: document.getElementById('mode-payment-fields'),
+        currencyCountHint: document.getElementById('currency-count-hint'),
+        fromPicker: document.getElementById('from-picker'),
+        fromTrigger: document.getElementById('from-currency'),
+        fromCode: document.getElementById('from-currency-code'),
+        fromName: document.getElementById('from-currency-name'),
+        fromSearch: document.getElementById('from-currency-search'),
+        fromList: document.getElementById('from-currency-list'),
+        toPicker: document.getElementById('to-picker'),
+        toTrigger: document.getElementById('to-currency'),
+        toCode: document.getElementById('to-currency-code'),
+        toName: document.getElementById('to-currency-name'),
+        toSearch: document.getElementById('to-currency-search'),
+        toList: document.getElementById('to-currency-list'),
+        swapBtn: document.getElementById('swap-btn'),
+        bankRateInput: document.getElementById('bank-rate'),
+        amountInput: document.getElementById('amount'),
+        paidDestInput: document.getElementById('paid-dest'),
+        chargedOriginInput: document.getElementById('charged-origin'),
+        ratePairTag: document.getElementById('rate-pair-tag'),
+        bankRateSuffix: document.getElementById('bank-rate-suffix'),
+        amountSuffix: document.getElementById('amount-suffix'),
+        bankRateHelper: document.getElementById('bank-rate-helper'),
+        paidDestTag: document.getElementById('paid-dest-tag'),
+        paidDestSuffix: document.getElementById('paid-dest-suffix'),
+        paidDestHelper: document.getElementById('paid-dest-helper'),
+        chargedOriginTag: document.getElementById('charged-origin-tag'),
+        chargedOriginSuffix: document.getElementById('charged-origin-suffix'),
+        chargedOriginHelper: document.getElementById('charged-origin-helper'),
+        errorBox: document.getElementById('error-box'),
+        errorMessage: document.getElementById('error-message'),
+        calculateBtn: document.getElementById('calculate-btn'),
+        btnText: document.getElementById('btn-text'),
+        resultSection: document.getElementById('result-section'),
+        resultHero: document.getElementById('result-hero'),
+        statusBadgeText: document.getElementById('status-badge-text'),
+        heroPairLabel: document.getElementById('hero-pair-label'),
+        commissionPct: document.getElementById('commission-pct'),
+        heroSummary: document.getElementById('hero-summary'),
+        gaugeMarker: document.getElementById('gauge-marker'),
+        realRateValue: document.getElementById('real-rate-value'),
+        apiUpdatedText: document.getElementById('api-updated-text'),
+        bankRateStatLabel: document.getElementById('bank-rate-stat-label'),
+        bankRateValue: document.getElementById('bank-rate-value'),
+        unitDiffText: document.getElementById('unit-diff-text'),
+        amountPill: document.getElementById('amount-pill'),
+        card1Label: document.getElementById('card1-label'),
+        card1Sub: document.getElementById('card1-sub'),
+        card2Label: document.getElementById('card2-label'),
+        card2Sub: document.getElementById('card2-sub'),
+        realReceived: document.getElementById('real-received'),
+        bankReceived: document.getElementById('bank-received'),
+        diffCard: document.getElementById('diff-card'),
+        diffLabel: document.getElementById('diff-label'),
+        diffDest: document.getElementById('diff-dest'),
+        diffOrigin: document.getElementById('diff-origin'),
+        formulaBox: document.getElementById('formula-box'),
+        formulaLive: document.getElementById('formula-live')
+      };
+
+      function normalizeZero(value) {
+        return Math.abs(value) < 1e-12 ? 0 : value;
+      }
+
+      function formatMoney(value, currencyCode) {
+        return `${moneyFormatter.format(normalizeZero(value))} ${currencyCode}`;
+      }
+
+      function formatRate(value) {
+        const clean = normalizeZero(value);
+        const abs = Math.abs(clean);
+        if (abs > 0 && abs < 0.0001) {
+          return rateFormatterSmall.format(clean);
+        }
+        if (abs > 0 && abs < 0.01) {
+          return rateFormatterMedium.format(clean);
+        }
+        return rateFormatter.format(clean);
+      }
+
+      function normalizeSearchText(str) {
+        return String(str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .trim();
+      }
+
+      function getCurrencyName(code) {
+        const upper = code.toUpperCase();
+        if (FALLBACK_CURRENCY_NAMES[upper] && !currencyDisplayNames) {
+          return FALLBACK_CURRENCY_NAMES[upper];
+        }
+        let resolved = null;
+        if (currencyDisplayNames) {
+          try {
+            const candidate = currencyDisplayNames.of(upper);
+            if (candidate && candidate.toUpperCase() !== upper) {
+              resolved = candidate;
+            }
+          } catch (_) {
+            resolved = null;
+          }
+        }
+        const finalName = resolved || FALLBACK_CURRENCY_NAMES[upper] || upper;
+        return finalName.charAt(0).toUpperCase() + finalName.slice(1);
+      }
+
+      function buildCurrencyCatalog(codes) {
+        const unique = new Set();
+        codes.forEach((raw) => {
+          if (typeof raw === 'string' && raw.trim()) {
+            unique.add(raw.trim().toUpperCase());
+          }
+        });
+
+        return Array.from(unique)
+          .sort((a, b) => a.localeCompare(b))
+          .map((code) => {
+            const name = getCurrencyName(code);
+            const keywords = CURRENCY_KEYWORDS[code] || '';
+            return {
+              code,
+              name,
+              searchText: normalizeSearchText(`${code} ${name} ${keywords}`)
+            };
+          });
+      }
+
+      function filterCurrencies(catalog, query) {
+        const q = normalizeSearchText(query);
+        if (!q) {
+          return catalog;
+        }
+        const matches = catalog.filter((item) => item.searchText.includes(q));
+        return matches.sort((a, b) => {
+          const aCode = a.code.toLowerCase();
+          const bCode = b.code.toLowerCase();
+          const aExact = aCode === q ? 0 : (aCode.startsWith(q) ? 1 : 2);
+          const bExact = bCode === q ? 0 : (bCode.startsWith(q) ? 1 : 2);
+          if (aExact !== bExact) return aExact - bExact;
+          return a.code.localeCompare(b.code);
+        });
+      }
+
+      function parsePositiveDecimal(raw) {
+        const trimmed = raw.trim();
+        if (!/^\d+([.,]\d+)?$/.test(trimmed)) {
+          return null;
+        }
+        const normalized = trimmed.replace(',', '.');
+        const num = Number(normalized);
+        if (!Number.isFinite(num) || num <= 0) {
+          return null;
+        }
+        return num;
+      }
+
+      function classifyCommission(pct) {
+        if (pct < 0) {
+          return {
+            level: 'good',
+            badge: 'Sin comisión / Cambio favorable',
+            isFavorable: true
+          };
+        }
+        if (pct < 0.5) {
+          return {
+            level: 'good',
+            badge: pct < 0.005 ? 'Sin comisión' : 'Comisión muy baja',
+            isFavorable: false
+          };
+        }
+        if (pct <= 2) {
+          return {
+            level: 'medium',
+            badge: 'Comisión media',
+            isFavorable: false
+          };
+        }
+        return {
+          level: 'high',
+          badge: 'Comisión alta',
+          isFavorable: false
+        };
+      }
+
+      function computeCommission({ realRate, bankRate, parsedAmount }) {
+        const hasUserAmount = parsedAmount !== null;
+        const calcAmount = hasUserAmount ? parsedAmount : 100;
+        const commissionPct = normalizeZero(((realRate - bankRate) / realRate) * 100);
+        const realReceived = calcAmount * realRate;
+        const bankReceived = calcAmount * bankRate;
+        const diffDest = normalizeZero(realReceived - bankReceived);
+        const diffOrigin = normalizeZero(diffDest / realRate);
+        const diffPerUnit = normalizeZero(realRate - bankRate);
+        const status = classifyCommission(commissionPct);
+
+        return {
+          mode: 'rate',
+          hasUserAmount,
+          calcAmount,
+          realRate,
+          bankRate,
+          commissionPct,
+          realReceived,
+          bankReceived,
+          diffDest,
+          diffOrigin,
+          diffPerUnit,
+          status
+        };
+      }
+
+      function computePaymentCommission({ realRate, paidDest, chargedOrigin }) {
+        const bankRate = paidDest / chargedOrigin;
+        const realCostOrigin = paidDest / realRate;
+        const overchargeOrigin = normalizeZero(chargedOrigin - realCostOrigin);
+        const overchargeDest = normalizeZero(overchargeOrigin * realRate);
+        const commissionPct = normalizeZero(((chargedOrigin - realCostOrigin) / realCostOrigin) * 100);
+        const diffPerUnit = normalizeZero(realRate - bankRate);
+        const status = classifyCommission(commissionPct);
+
+        return {
+          mode: 'payment',
+          paidDest,
+          chargedOrigin,
+          realRate,
+          bankRate,
+          realCostOrigin,
+          overchargeOrigin,
+          overchargeDest,
+          commissionPct,
+          diffPerUnit,
+          status
+        };
+      }
+
+      function computeGaugePercent(commissionPct) {
+        if (commissionPct <= 0) return 0;
+        if (commissionPct <= 0.5) return (commissionPct / 0.5) * 10;
+        if (commissionPct <= 2) return 10 + ((commissionPct - 0.5) / 1.5) * 30;
+        if (commissionPct <= 5) return 40 + ((commissionPct - 2) / 3) * 60;
+        return 100;
+      }
+
+      function formatApiTimestamp(data) {
+        let timestampMs = NaN;
+        if (typeof data.time_last_update_unix === 'number') {
+          timestampMs = data.time_last_update_unix * 1000;
+        } else if (typeof data.time_last_update_utc === 'string') {
+          timestampMs = Date.parse(data.time_last_update_utc);
+        }
+        if (!Number.isFinite(timestampMs)) {
+          return 'Fecha no disponible';
+        }
+        return dateFormatter.format(new Date(timestampMs));
+      }
+
+      function getPickerElements(side) {
+        return side === 'from'
+          ? {
+              picker: els.fromPicker,
+              trigger: els.fromTrigger,
+              codeEl: els.fromCode,
+              nameEl: els.fromName,
+              search: els.fromSearch,
+              list: els.fromList
+            }
+          : {
+              picker: els.toPicker,
+              trigger: els.toTrigger,
+              codeEl: els.toCode,
+              nameEl: els.toName,
+              search: els.toSearch,
+              list: els.toList
+            };
+      }
+
+      function updateCurrencyCount() {
+        if (els.currencyCountHint) {
+          els.currencyCountHint.textContent = `${currencyCatalog.length} monedas`;
+        }
+      }
+
+      function setCatalogCodes(codes) {
+        currencyCatalog = buildCurrencyCatalog(codes);
+        currencyByCode = new Map(currencyCatalog.map((item) => [item.code, item]));
+        updateCurrencyCount();
+        updatePickerTriggers();
+        if (openPicker) {
+          renderPickerOptions(openPicker, getPickerElements(openPicker).search.value);
+        }
+      }
+
+      function mergeApiCurrencyCodes(ratesObj) {
+        if (!ratesObj || typeof ratesObj !== 'object') return;
+        const apiCodes = Object.keys(ratesObj).map((c) => c.toUpperCase());
+        let hasNew = false;
+        for (const code of apiCodes) {
+          if (!currencyByCode.has(code)) {
+            hasNew = true;
+            break;
+          }
+        }
+        if (hasNew) {
+          const merged = new Set(currencyCatalog.map((c) => c.code));
+          apiCodes.forEach((c) => merged.add(c));
+          setCatalogCodes(Array.from(merged));
+        }
+      }
+
+      function updatePickerTriggers() {
+        ['from', 'to'].forEach((side) => {
+          const code = selectedCurrencies[side];
+          const item = currencyByCode.get(code);
+          const { codeEl, nameEl } = getPickerElements(side);
+          codeEl.textContent = code;
+          nameEl.textContent = item ? item.name : code;
+        });
+      }
+
+      function createCurrencyOptionElement(item, selectedCode, index, side) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'currency-option';
+        btn.setAttribute('role', 'option');
+        btn.dataset.code = item.code;
+        btn.dataset.index = String(index);
+        const isSelected = item.code === selectedCode;
+        btn.setAttribute('aria-selected', String(isSelected));
+        if (isSelected) {
+          btn.classList.add('is-selected');
+        }
+
+        const codeSpan = document.createElement('span');
+        codeSpan.className = 'currency-option-code';
+        codeSpan.textContent = item.code;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'currency-option-name';
+        nameSpan.textContent = item.name;
+
+        btn.appendChild(codeSpan);
+        btn.appendChild(nameSpan);
+
+        if (isSelected) {
+          const checkSpan = document.createElement('span');
+          checkSpan.className = 'currency-option-check';
+          checkSpan.setAttribute('aria-hidden', 'true');
+          checkSpan.textContent = '✓';
+          btn.appendChild(checkSpan);
+        }
+
+        btn.addEventListener('click', () => selectCurrency(side, item.code));
+        btn.addEventListener('mouseenter', () => setActiveOption(side, index, false));
+        return btn;
+      }
+
+      function setActiveOption(side, index, scroll = true) {
+        const { list } = getPickerElements(side);
+        const optionEls = list.querySelectorAll('.currency-option');
+        if (optionEls.length === 0) {
+          activeOptionIndex = -1;
+          return;
+        }
+        const bounded = Math.max(0, Math.min(index, optionEls.length - 1));
+        optionEls.forEach((el, i) => {
+          el.classList.toggle('is-active', i === bounded);
+        });
+        activeOptionIndex = bounded;
+        if (scroll && optionEls[bounded]) {
+          optionEls[bounded].scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function renderPickerOptions(side, query) {
+        const { list } = getPickerElements(side);
+        const selectedCode = selectedCurrencies[side];
+        list.innerHTML = '';
+        visibleOptions = [];
+        activeOptionIndex = -1;
+
+        const trimmed = (query || '').trim();
+        let nextIndex = 0;
+
+        if (!trimmed) {
+          const popularSet = new Set(POPULAR_CURRENCY_CODES);
+          const popularItems = POPULAR_CURRENCY_CODES
+            .map((code) => currencyByCode.get(code))
+            .filter(Boolean);
+          const otherItems = currencyCatalog.filter((item) => !popularSet.has(item.code));
+
+          if (popularItems.length > 0) {
+            const group = document.createElement('div');
+            group.className = 'currency-group-title';
+            group.textContent = 'Populares';
+            list.appendChild(group);
+
+            popularItems.forEach((item) => {
+              const el = createCurrencyOptionElement(item, selectedCode, nextIndex++, side);
+              list.appendChild(el);
+              visibleOptions.push(item.code);
+            });
+          }
+
+          if (otherItems.length > 0) {
+            const group = document.createElement('div');
+            group.className = 'currency-group-title';
+            group.textContent = `Todas las monedas (${otherItems.length})`;
+            list.appendChild(group);
+
+            otherItems.forEach((item) => {
+              const el = createCurrencyOptionElement(item, selectedCode, nextIndex++, side);
+              list.appendChild(el);
+              visibleOptions.push(item.code);
+            });
+          }
+        } else {
+          const matches = filterCurrencies(currencyCatalog, trimmed);
+          if (matches.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'currency-empty';
+            empty.textContent = `No se encontraron monedas para "${trimmed}".`;
+            list.appendChild(empty);
+            return;
+          }
+
+          matches.forEach((item) => {
+            const el = createCurrencyOptionElement(item, selectedCode, nextIndex++, side);
+            list.appendChild(el);
+            visibleOptions.push(item.code);
+          });
+        }
+
+        const selectedIdx = visibleOptions.indexOf(selectedCode);
+        setActiveOption(side, selectedIdx >= 0 && !trimmed ? selectedIdx : 0, !trimmed && selectedIdx >= 0);
+      }
+
+      function closePicker(returnFocus = false) {
+        if (!openPicker) return;
+        const closingSide = openPicker;
+        const { picker, trigger } = getPickerElements(closingSide);
+        picker.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+        openPicker = null;
+        activeOptionIndex = -1;
+        visibleOptions = [];
+        if (returnFocus) {
+          trigger.focus();
+        }
+      }
+
+      function togglePicker(side) {
+        if (openPicker === side) {
+          closePicker(true);
+          return;
+        }
+        closePicker(false);
+        openPicker = side;
+        const { picker, trigger, search } = getPickerElements(side);
+        picker.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        search.value = '';
+        renderPickerOptions(side, '');
+        requestAnimationFrame(() => search.focus());
+      }
+
+      function selectCurrency(side, code) {
+        if (!currencyByCode.has(code)) return;
+        selectedCurrencies[side] = code;
+        updatePickerTriggers();
+        updateCurrencyLabels();
+        clearError();
+        closePicker(true);
+      }
+
+      function populateCurrencySelectors() {
+        setCatalogCodes(ALL_API_CURRENCIES);
+      }
+
+      function updateCurrencyLabels() {
+        const from = selectedCurrencies.from;
+        const to = selectedCurrencies.to;
+
+        els.ratePairTag.textContent = `1 ${from} = ? ${to}`;
+        els.bankRateSuffix.textContent = to;
+        els.amountSuffix.textContent = from;
+        els.bankRateHelper.innerHTML =
+          `¿Cuántos <strong>${to}</strong> te ofrece tu banco por <strong>1 ${from}</strong>?`;
+
+        els.paidDestTag.textContent = to;
+        els.paidDestSuffix.textContent = to;
+        els.paidDestHelper.innerHTML =
+          `¿Cuántos <strong>${to}</strong> pagaste en el comercio o servicio?`;
+
+        els.chargedOriginTag.textContent = from;
+        els.chargedOriginSuffix.textContent = from;
+        els.chargedOriginHelper.innerHTML =
+          `¿Cuántos <strong>${from}</strong> te cargó tu banco en tu cuenta?`;
+      }
+
+      function setMode(mode) {
+        if (mode !== 'rate' && mode !== 'payment') return;
+        activeMode = mode;
+
+        const isRate = mode === 'rate';
+        els.modeTabRate.classList.toggle('active', isRate);
+        els.modeTabRate.setAttribute('aria-selected', String(isRate));
+        els.modeTabPayment.classList.toggle('active', !isRate);
+        els.modeTabPayment.setAttribute('aria-selected', String(!isRate));
+
+        els.modeRateFields.classList.toggle('is-hidden', !isRate);
+        els.modePaymentFields.classList.toggle('is-hidden', isRate);
+
+        els.formulaBox.textContent = FORMULA_TEXT[mode];
+        els.formulaLive.classList.remove('visible');
+        els.resultSection.classList.remove('visible');
+        clearError();
+      }
+
+      function showError(message) {
+        els.errorMessage.textContent = message;
+        els.errorBox.classList.add('visible');
+      }
+
+      function clearError() {
+        els.errorBox.classList.remove('visible');
+        els.errorMessage.textContent = '';
+      }
+
+      function setLoading(isLoading) {
+        els.calculateBtn.disabled = isLoading;
+        els.calculateBtn.classList.toggle('loading', isLoading);
+        els.btnText.textContent = isLoading ? 'Consultando tipo de cambio real...' : 'Calcular comisión';
+      }
+
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        els.html.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        els.themeIconMoon.style.display = isDark ? 'none' : 'block';
+        els.themeIconSun.style.display = isDark ? 'block' : 'none';
+        els.themeLabel.textContent = isDark ? 'Claro' : 'Oscuro';
+      }
+
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(THEME_STORAGE_KEY);
+        } catch (_) {
+          saved = null;
+        }
+        if (saved === 'dark' || saved === 'light') {
+          applyTheme(saved);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          applyTheme('dark');
+        } else {
+          applyTheme('light');
+        }
+      }
+
+      function toggleTheme() {
+        const next = els.html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch (_) {
+          // Ignore storage errors in restricted environments
+        }
+      }
+
+      async function fetchRates(fromCurrency) {
+        const cached = rateCache.get(fromCurrency);
+        if (cached && (Date.now() - cached.fetchedAt) < CACHE_TTL_MS) {
+          return cached.data;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+        try {
+          const response = await fetch(`${API_BASE}${encodeURIComponent(fromCurrency)}`, {
+            signal: controller.signal
+          });
+
+          if (!response.ok) {
+            if (response.status === 404) {
+              throw new Error(`La moneda de origen "${fromCurrency}" no es válida o no está soportada por la API.`);
+            }
+            throw new Error(`No se pudo obtener el tipo de cambio (error HTTP ${response.status}). Inténtalo de nuevo.`);
+          }
+
+          let data;
+          try {
+            data = await response.json();
+          } catch (_) {
+            throw new Error('La respuesta del servidor de tipos de cambio no tiene un formato válido.');
+          }
+
+          if (!data || data.result !== 'success' || !data.rates || typeof data.rates !== 'object') {
+            const detail = data && data['error-type'] ? ` (${data['error-type']})` : '';
+            throw new Error(`La API no pudo devolver los tipos de cambio para ${fromCurrency}${detail}.`);
+          }
+
+          rateCache.set(fromCurrency, { data, fetchedAt: Date.now() });
+          mergeApiCurrencyCodes(data.rates);
+          return data;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('La solicitud tardó demasiado en responder. Verifica tu conexión e inténtalo de nuevo.');
+          }
+          if (err instanceof TypeError) {
+            throw new Error('Error de red al consultar la API de cambio. Comprueba tu conexión a Internet.');
+          }
+          throw err;
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      }
+
+      function renderResult(fromCurrency, toCurrency, result, apiData) {
+        const {
+          hasUserAmount,
+          calcAmount,
+          realRate,
+          bankRate,
+          commissionPct,
+          realReceived,
+          bankReceived,
+          diffDest,
+          diffOrigin,
+          diffPerUnit,
+          status
+        } = result;
+
+        els.resultHero.setAttribute('data-level', status.level);
+        els.diffCard.setAttribute('data-level', status.level);
+        els.statusBadgeText.textContent = status.badge;
+        els.heroPairLabel.textContent = `${fromCurrency} → ${toCurrency}`;
+
+        const absPct = Math.abs(commissionPct);
+        const pctSign = commissionPct < 0 ? '−' : '';
+        els.commissionPct.textContent = `${pctSign}${moneyFormatter.format(absPct)} %`;
+
+        if (status.isFavorable) {
+          els.heroSummary.textContent =
+            `¡Buen trato! Tu banco te ofrece un tipo de cambio un ${moneyFormatter.format(absPct)} % mejor que la referencia de la API.`;
+        } else if (commissionPct < 0.005) {
+          els.heroSummary.textContent =
+            'El tipo de cambio de tu banco coincide prácticamente con el tipo de cambio real de mercado.';
+        } else {
+          els.heroSummary.textContent =
+            `Tu banco aplica un sobreprecio oculto del ${moneyFormatter.format(commissionPct)} % respecto al tipo de cambio real.`;
+        }
+
+        els.gaugeMarker.style.left = `${computeGaugePercent(commissionPct)}%`;
+
+        els.realRateValue.textContent = `1 ${fromCurrency} = ${formatRate(realRate)} ${toCurrency}`;
+        els.apiUpdatedText.textContent = `Actualizado: ${formatApiTimestamp(apiData)}`;
+        els.bankRateStatLabel.textContent = 'Tipo de cambio de tu banco';
+        els.bankRateValue.textContent = `1 ${fromCurrency} = ${formatRate(bankRate)} ${toCurrency}`;
+
+        const unitDiffPrefix = diffPerUnit < 0 ? '+' : (diffPerUnit > 0 ? '−' : '');
+        els.unitDiffText.textContent =
+          `Diferencia por 1 ${fromCurrency}: ${unitDiffPrefix}${formatRate(Math.abs(diffPerUnit))} ${toCurrency}`;
+
+        els.amountPill.textContent = hasUserAmount
+          ? `Cálculo para ${formatMoney(calcAmount, fromCurrency)}`
+          : `Ejemplo calculado sobre 100 ${fromCurrency}`;
+
+        els.card1Label.textContent = 'Recibirías al cambio real';
+        els.card1Sub.textContent = 'Referencia de mercado';
+        els.card2Label.textContent = 'Recibirás con tu banco';
+        els.card2Sub.textContent = 'Según la tasa ingresada';
+        els.realReceived.textContent = formatMoney(realReceived, toCurrency);
+        els.bankReceived.textContent = formatMoney(bankReceived, toCurrency);
+
+        if (status.isFavorable) {
+          els.diffLabel.textContent = 'Ahorro a tu favor';
+          els.diffDest.textContent = `+${formatMoney(Math.abs(diffDest), toCurrency)}`;
+          els.diffOrigin.textContent = `≈ +${formatMoney(Math.abs(diffOrigin), fromCurrency)}`;
+        } else {
+          els.diffLabel.textContent = 'El banco se queda';
+          els.diffDest.textContent = formatMoney(Math.abs(diffDest), toCurrency);
+          els.diffOrigin.textContent = `≈ ${formatMoney(Math.abs(diffOrigin), fromCurrency)}`;
+        }
+
+        els.formulaBox.textContent = FORMULA_TEXT.rate;
+        els.formulaLive.textContent =
+          `Cálculo actual: ((${formatRate(realRate)} − ${formatRate(bankRate)}) / ${formatRate(realRate)}) × 100 = ${pctSign}${moneyFormatter.format(absPct)} %`;
+        els.formulaLive.classList.add('visible');
+
+        els.resultSection.classList.add('visible');
+        els.resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function renderPaymentResult(fromCurrency, toCurrency, result, apiData) {
+        const {
+          paidDest,
+          chargedOrigin,
+          realRate,
+          bankRate,
+          realCostOrigin,
+          overchargeOrigin,
+          overchargeDest,
+          commissionPct,
+          diffPerUnit,
+          status
+        } = result;
+
+        els.resultHero.setAttribute('data-level', status.level);
+        els.diffCard.setAttribute('data-level', status.level);
+        els.statusBadgeText.textContent = status.badge;
+        els.heroPairLabel.textContent = `${toCurrency} → ${fromCurrency}`;
+
+        const absPct = Math.abs(commissionPct);
+        const pctSign = commissionPct < 0 ? '−' : '';
+        els.commissionPct.textContent = `${pctSign}${moneyFormatter.format(absPct)} %`;
+
+        if (status.isFavorable) {
+          els.heroSummary.textContent =
+            `¡Buen trato! Tu banco te cobró un ${moneyFormatter.format(absPct)} % menos de lo que costaría al cambio referencial de la API.`;
+        } else if (commissionPct < 0.005) {
+          els.heroSummary.textContent =
+            'El cargo de tu banco coincide prácticamente con el coste real de mercado.';
+        } else {
+          els.heroSummary.textContent =
+            `Tu banco te cobró un sobreprecio oculto del ${moneyFormatter.format(commissionPct)} % respecto al coste real de mercado.`;
+        }
+
+        els.gaugeMarker.style.left = `${computeGaugePercent(commissionPct)}%`;
+
+        els.realRateValue.textContent = `1 ${fromCurrency} = ${formatRate(realRate)} ${toCurrency}`;
+        els.apiUpdatedText.textContent = `Actualizado: ${formatApiTimestamp(apiData)}`;
+        els.bankRateStatLabel.textContent = 'Tipo de cambio aplicado por tu banco';
+        els.bankRateValue.textContent = `1 ${fromCurrency} = ${formatRate(bankRate)} ${toCurrency}`;
+
+        const unitDiffPrefix = diffPerUnit < 0 ? '+' : (diffPerUnit > 0 ? '−' : '');
+        els.unitDiffText.textContent =
+          `Diferencia por 1 ${fromCurrency}: ${unitDiffPrefix}${formatRate(Math.abs(diffPerUnit))} ${toCurrency}`;
+
+        els.amountPill.textContent =
+          `Pago de ${formatMoney(paidDest, toCurrency)} cobrado en ${fromCurrency}`;
+
+        els.card1Label.textContent = 'Coste real de mercado';
+        els.card1Sub.textContent = 'Al cambio real de la API';
+        els.card2Label.textContent = 'Te cobró tu banco';
+        els.card2Sub.textContent = 'Cargo real en tu cuenta';
+        els.realReceived.textContent = formatMoney(realCostOrigin, fromCurrency);
+        els.bankReceived.textContent = formatMoney(chargedOrigin, fromCurrency);
+
+        if (status.isFavorable) {
+          els.diffLabel.textContent = 'Ahorro a tu favor';
+          els.diffDest.textContent = `+${formatMoney(Math.abs(overchargeOrigin), fromCurrency)}`;
+          els.diffOrigin.textContent = `≈ +${formatMoney(Math.abs(overchargeDest), toCurrency)}`;
+        } else {
+          els.diffLabel.textContent = 'El banco te cobró de más';
+          els.diffDest.textContent = formatMoney(Math.abs(overchargeOrigin), fromCurrency);
+          els.diffOrigin.textContent = `≈ ${formatMoney(Math.abs(overchargeDest), toCurrency)}`;
+        }
+
+        els.formulaBox.textContent = FORMULA_TEXT.payment;
+        els.formulaLive.textContent =
+          `Cálculo actual: Coste real = ${formatMoney(paidDest, toCurrency)} / ${formatRate(realRate)} = ${formatMoney(realCostOrigin, fromCurrency)} · ((${moneyFormatter.format(chargedOrigin)} − ${moneyFormatter.format(realCostOrigin)}) / ${moneyFormatter.format(realCostOrigin)}) × 100 = ${pctSign}${moneyFormatter.format(absPct)} %`;
+        els.formulaLive.classList.add('visible');
+
+        els.resultSection.classList.add('visible');
+        els.resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      async function handleSubmit(event) {
+        event.preventDefault();
+        clearError();
+        closePicker(false);
+
+        const fromCurrency = selectedCurrencies.from;
+        const toCurrency = selectedCurrencies.to;
+
+        if (fromCurrency === toCurrency) {
+          showError('Selecciona dos monedas diferentes para comparar el tipo de cambio.');
+          els.toTrigger.focus();
+          return;
+        }
+
+        let bankRate = null;
+        let parsedAmount = null;
+        let paidDest = null;
+        let chargedOrigin = null;
+
+        if (activeMode === 'rate') {
+          const rawBankRate = els.bankRateInput.value.trim();
+          if (!rawBankRate) {
+            showError(`Introduce el tipo de cambio que te ofrece tu banco (cuántos ${toCurrency} por 1 ${fromCurrency}).`);
+            els.bankRateInput.focus();
+            return;
+          }
+
+          bankRate = parsePositiveDecimal(rawBankRate);
+          if (bankRate === null) {
+            showError('El tipo de cambio del banco debe ser un número positivo válido (usa punto o coma para decimales, sin signos ni letras).');
+            els.bankRateInput.focus();
+            return;
+          }
+
+          const rawAmount = els.amountInput.value.trim();
+          if (rawAmount !== '') {
+            parsedAmount = parsePositiveDecimal(rawAmount);
+            if (parsedAmount === null) {
+              showError('La cantidad a cambiar debe ser un número positivo válido o dejarse en blanco.');
+              els.amountInput.focus();
+              return;
+            }
+          }
+        } else {
+          const rawPaidDest = els.paidDestInput.value.trim();
+          if (!rawPaidDest) {
+            showError(`Introduce cuántos ${toCurrency} pagaste en la otra moneda.`);
+            els.paidDestInput.focus();
+            return;
+          }
+
+          paidDest = parsePositiveDecimal(rawPaidDest);
+          if (paidDest === null) {
+            showError(`La cantidad pagada en ${toCurrency} debe ser un número positivo válido (usa punto o coma para decimales, sin signos ni letras).`);
+            els.paidDestInput.focus();
+            return;
+          }
+
+          const rawChargedOrigin = els.chargedOriginInput.value.trim();
+          if (!rawChargedOrigin) {
+            showError(`Introduce cuántos ${fromCurrency} te cobró tu banco.`);
+            els.chargedOriginInput.focus();
+            return;
+          }
+
+          chargedOrigin = parsePositiveDecimal(rawChargedOrigin);
+          if (chargedOrigin === null) {
+            showError(`La cantidad cobrada en ${fromCurrency} debe ser un número positivo válido (usa punto o coma para decimales, sin signos ni letras).`);
+            els.chargedOriginInput.focus();
+            return;
+          }
+        }
+
+        setLoading(true);
+        try {
+          const apiData = await fetchRates(fromCurrency);
+          const realRate = apiData.rates[toCurrency];
+
+          if (typeof realRate !== 'number' || !Number.isFinite(realRate) || realRate <= 0) {
+            throw new Error(`La moneda de destino "${toCurrency}" no está disponible en la respuesta de la API.`);
+          }
+
+          if (activeMode === 'rate') {
+            const result = computeCommission({ realRate, bankRate, parsedAmount });
+            renderResult(fromCurrency, toCurrency, result, apiData);
+          } else {
+            const result = computePaymentCommission({ realRate, paidDest, chargedOrigin });
+            renderPaymentResult(fromCurrency, toCurrency, result, apiData);
+          }
+        } catch (err) {
+          showError(err instanceof Error ? err.message : 'Ocurrió un error inesperado al consultar el tipo de cambio.');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function syncCurrenciesFromApi() {
+        try {
+          await fetchRates(selectedCurrencies.from);
+        } catch (_) {
+          // Silent background preload: keep static catalog without showing errors
+        }
+      }
+
+      function bindPickerEvents(side) {
+        const { trigger, search } = getPickerElements(side);
+
+        trigger.addEventListener('click', () => togglePicker(side));
+
+        search.addEventListener('input', () => {
+          renderPickerOptions(side, search.value);
+        });
+
+        search.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setActiveOption(side, activeOptionIndex + 1, true);
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActiveOption(side, activeOptionIndex - 1, true);
+          } else if (event.key === 'Enter') {
+            event.preventDefault();
+            if (activeOptionIndex >= 0 && visibleOptions[activeOptionIndex]) {
+              selectCurrency(side, visibleOptions[activeOptionIndex]);
+            }
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            closePicker(true);
+          }
+        });
+      }
+
+      function handleSwap() {
+        closePicker(false);
+        const temp = selectedCurrencies.from;
+        selectedCurrencies.from = selectedCurrencies.to;
+        selectedCurrencies.to = temp;
+        els.swapBtn.classList.toggle('rotated');
+        updatePickerTriggers();
+        updateCurrencyLabels();
+        clearError();
+      }
+
+      function init() {
+        initTheme();
+        populateCurrencySelectors();
+        updateCurrencyLabels();
+
+        els.themeToggle.addEventListener('click', toggleTheme);
+        els.modeTabRate.addEventListener('click', () => setMode('rate'));
+        els.modeTabPayment.addEventListener('click', () => setMode('payment'));
+        bindPickerEvents('from');
+        bindPickerEvents('to');
+        document.addEventListener('click', (event) => {
+          if (openPicker && !event.target.closest('.currency-picker')) {
+            closePicker(false);
+          }
+        });
+        els.swapBtn.addEventListener('click', handleSwap);
+        els.form.addEventListener('submit', handleSubmit);
+
+        syncCurrenciesFromApi();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
